@@ -1,8 +1,14 @@
-// import React, { createContext, useContext, useMemo, useState } from 'react';
+
+
+
+// import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+// import {
+//   fetchUserNotificationsApi,
+// } from '../utils/apiService';
 
 // const NotificationContext = createContext(null);
 
-// function createNotificationItem(title, message, type = 'info') {
+// function createLocalNotification(title, message, type = 'info') {
 //   return {
 //     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
 //     title,
@@ -14,55 +20,48 @@
 // }
 
 // export function NotificationProvider({ children }) {
-//   const [notifications, setNotifications] = useState([
-//     createNotificationItem(
-//       'Welcome to Apps Marketplace',
-//       'Explore premium digital products and business applications built for modern businesses.',
-//       'success'
-//     ),
-//     createNotificationItem(
-//       'Featured App Updated',
-//       'A new premium business app is now highlighted in the marketplace.',
-//       'info'
-//     ),
-//     createNotificationItem(
-//       'Special Offer',
-//       'Selected apps now include updated pricing and limited-time offers.',
-//       'info'
-//     ),
-//     createNotificationItem(
-//       'Marketplace News',
-//       'New business solutions are now available in the catalog.',
-//       'info'
-//     ),
-//   ]);
+//   const [notifications, setNotifications] = useState([]);
 
+//   useEffect(() => {
+//     loadNotifications();
+//   }, []);
+
+//   // ✅ USER notifications మాత్రమే fetch — role="USER" filter backend లో చేస్తోంది
+//   const loadNotifications = async () => {
+//     try {
+//       const data = await fetchUserNotificationsApi();
+//       setNotifications(Array.isArray(data) ? data : []);
+//     } catch (error) {
+//       console.log('loadNotifications error:', error);
+//       setNotifications([]);
+//     }
+//   };
+
+//   // ✅ App submit అయినప్పుడు local notification add చేస్తాం
+//   // Backend కి notification పంపం — backend /upload endpoint లోనే
+//   // ADMIN notification save అవుతోంది automatically
+//   // USER కి notification backend approve/reject లో save అవుతోంది
 //   const addNotification = (title, message, type = 'info') => {
-//     const item = createNotificationItem(title, message, type);
+//     const item = createLocalNotification(title, message, type);
 //     setNotifications((prev) => [item, ...prev]);
+//     // ✅ Backend కి పంపడం లేదు — backend లోనే handle అవుతోంది
 //   };
 
 //   const markAsRead = (id) => {
 //     setNotifications((prev) =>
-//       prev.map((item) =>
-//         item.id === id ? { ...item, read: true } : item
-//       )
+//       prev.map((item) => item.id === id ? { ...item, read: true } : item)
 //     );
 //   };
 
 //   const markAllAsRead = () => {
-//     setNotifications((prev) =>
-//       prev.map((item) => ({ ...item, read: true }))
-//     );
+//     setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
 //   };
 
 //   const removeNotification = (id) => {
 //     setNotifications((prev) => prev.filter((item) => item.id !== id));
 //   };
 
-//   const clearAllNotifications = () => {
-//     setNotifications([]);
-//   };
+//   const clearAllNotifications = () => setNotifications([]);
 
 //   const unreadCount = useMemo(
 //     () => notifications.filter((item) => !item.read).length,
@@ -70,17 +69,10 @@
 //   );
 
 //   return (
-//     <NotificationContext.Provider
-//       value={{
-//         notifications,
-//         unreadCount,
-//         addNotification,
-//         markAsRead,
-//         markAllAsRead,
-//         removeNotification,
-//         clearAllNotifications,
-//       }}
-//     >
+//     <NotificationContext.Provider value={{
+//       notifications, unreadCount, addNotification,
+//       markAsRead, markAllAsRead, removeNotification, clearAllNotifications,
+//     }}>
 //       {children}
 //     </NotificationContext.Provider>
 //   );
@@ -88,115 +80,101 @@
 
 // export function useNotifications() {
 //   const context = useContext(NotificationContext);
-
-//   if (!context) {
-//     throw new Error('useNotifications must be used inside NotificationProvider');
-//   }
-
+//   if (!context) throw new Error('useNotifications must be used inside NotificationProvider');
 //   return context;
 // }
 
-  import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-  import { fetchNotificationsApi } from '../utils/apiService';
 
-  const NotificationContext = createContext(null);
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  fetchUserNotificationsApi,
+  markUserNotificationsReadApi,
+} from '../utils/apiService';
 
-  function createLocalNotification(title, message, type = 'info') {
-    return {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      title,
-      message,
-      type,
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
-  }
+const NotificationContext = createContext(null);
 
-  export function NotificationProvider({ children }) {
-    const [notifications, setNotifications] = useState([]);
+function createLocalNotification(title, message, type = 'info') {
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    title,
+    message,
+    type,
+    isRead: false,
+    read: false,
+    createdAt: new Date().toISOString(),
+  };
+}
 
-    // ✅ Backend nundi fetch
-    useEffect(() => {
-      loadNotifications();
-    }, []);
+export function NotificationProvider({ children }) {
+  const [notifications, setNotifications] = useState([]);
 
-    const loadNotifications = async () => {
-      try {
-        const data = await fetchNotificationsApi();
-        if (Array.isArray(data) && data.length > 0) {
-          setNotifications(data);
-        } else {
-          // ✅ Backend empty unte default notifications
-          setNotifications([
-            // createLocalNotification(
-            //   'Welcome to Apps Marketplace',
-            //   'Explore premium digital products and business applications.',
-            //   'success'
-            // ),
-            // createLocalNotification(
-            //   'Marketplace is Live',
-            //   'Browse, filter, and find the right app for your business.',
-            //   'info'
-            // ),
-          ]);
-        }
-      } catch (error) {
-        console.log('loadNotifications error:', error);
-      }
-    };
+  useEffect(() => {
+    loadNotifications();
+  }, []);
 
-    // ✅ Upload ayyinappudu real notification add + backend ki send
-    const addNotification = async (title, message, type = 'info') => {
-      const item = createLocalNotification(title, message, type);
+  // ✅ USER notifications fetch — role="USER" backend లో filter అవుతుంది
+  const loadNotifications = async () => {
+    try {
+      const data = await fetchUserNotificationsApi();
+      setNotifications(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.log('loadNotifications error:', error);
+      setNotifications([]);
+    }
+  };
 
-      // Local lo immediately add
-      setNotifications((prev) => [item, ...prev]);
+  // ✅ App submit అయినప్పుడు local notification add — backend handle చేస్తోంది
+  const addNotification = (title, message, type = 'info') => {
+    const item = createLocalNotification(title, message, type);
+    setNotifications((prev) => [item, ...prev]);
+  };
 
-      // Backend ki also send (optional)
-      try {
-        await fetch('http://192.168.0.30:8082/api/notifications/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, message, type }),
-        });
-      } catch (e) {
-        console.log('Notification send error:', e);
-      }
-    };
-
-    const markAsRead = (id) => {
-      setNotifications((prev) =>
-        prev.map((item) => item.id === id ? { ...item, read: true } : item)
-      );
-    };
-
-    const markAllAsRead = () => {
-      setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
-    };
-
-    const removeNotification = (id) => {
-      setNotifications((prev) => prev.filter((item) => item.id !== id));
-    };
-
-    const clearAllNotifications = () => setNotifications([]);
-
-    const unreadCount = useMemo(
-      () => notifications.filter((item) => !item.read).length,
-      [notifications]
+  const markAsRead = (id) => {
+    setNotifications((prev) =>
+      prev.map((item) => item.id === id ? { ...item, isRead: true, read: true } : item)
     );
+  };
 
-    return (
-      <NotificationContext.Provider value={{
-        notifications, unreadCount, addNotification,
-        markAsRead, markAllAsRead, removeNotification, clearAllNotifications,
-      }}>
-        {children}
-      </NotificationContext.Provider>
+  // ✅ KEY FIX — local state వెంటనే update + backend కి పంపు
+  // email pass చేయాలి — user specific notifications mark అవుతాయి
+  const markAllAsRead = async (email) => {
+    // Local state లో వెంటనే అన్నీ read గా mark చేయి → badge immediately disappear
+    setNotifications((prev) =>
+      prev.map((item) => ({ ...item, isRead: true, read: true }))
     );
-  }
+    // Backend లో కూడా mark read చేయి
+    try {
+      await markUserNotificationsReadApi(email);
+    } catch (e) {
+      console.log('markAllAsRead backend error:', e);
+    }
+  };
 
-  export function useNotifications() {
-    const context = useContext(NotificationContext);
-    if (!context) throw new Error('useNotifications must be used inside NotificationProvider');
-    return context;
-  }
+  const removeNotification = (id) => {
+    setNotifications((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const clearAllNotifications = () => setNotifications([]);
+
+  // ✅ isRead (backend field) మరియు read (local field) రెండూ check చేయి
+  const unreadCount = useMemo(
+    () => notifications.filter((item) => !item.isRead && !item.read).length,
+    [notifications]
+  );
+
+  return (
+    <NotificationContext.Provider value={{
+      notifications, unreadCount, addNotification,
+      markAsRead, markAllAsRead, removeNotification,
+      clearAllNotifications, loadNotifications,
+    }}>
+      {children}
+    </NotificationContext.Provider>
+  );
+}
+
+export function useNotifications() {
+  const context = useContext(NotificationContext);
+  if (!context) throw new Error('useNotifications must be used inside NotificationProvider');
+  return context;
+}
