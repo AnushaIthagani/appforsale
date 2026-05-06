@@ -1,70 +1,21 @@
-// package com.example.appforsale.entity;
 
-
-
-// import jakarta.persistence.*;
-
-// @Entity
-// @Table(name = "apps")
-// public class App {
-
-//     @Id
-//     @GeneratedValue(strategy = GenerationType.UUID)
-//     private String id;
-
-//     private String title;
-
-//     @Column(columnDefinition = "TEXT")
-//     private String description;
-
-//     private String category;
-//     private Double price;
-//     private String ownerName;
-//     private String ownerEmail;
-//     private String ownerPhone;
-//     private String company;
-
-//     @Column(columnDefinition = "TEXT")
-//     private String features;
-
-//     private String imageUrl;
-
-//     // PENDING | APPROVED | REJECTED
-//     @Column(nullable = false)
-//     private String status = "PENDING";
-
-//     // ── Getters & Setters ──────────────────────────
-//     public String getId()                      { return id; }
-//     public String getTitle()                   { return title; }
-//     public void setTitle(String t)             { this.title = t; }
-//     public String getDescription()             { return description; }
-//     public void setDescription(String d)       { this.description = d; }
-//     public String getCategory()                { return category; }
-//     public void setCategory(String c)          { this.category = c; }
-//     public Double getPrice()                   { return price; }
-//     public void setPrice(Double p)             { this.price = p; }
-//     public String getOwnerName()               { return ownerName; }
-//     public void setOwnerName(String n)         { this.ownerName = n; }
-//     public String getOwnerEmail()              { return ownerEmail; }
-//     public void setOwnerEmail(String e)        { this.ownerEmail = e; }
-//     public String getOwnerPhone()              { return ownerPhone; }
-//     public void setOwnerPhone(String p)        { this.ownerPhone = p; }
-//     public String getCompany()                 { return company; }
-//     public void setCompany(String c)           { this.company = c; }
-//     public String getFeatures()                { return features; }
-//     public void setFeatures(String f)          { this.features = f; }
-//     public String getImageUrl()                { return imageUrl; }
-//     public void setImageUrl(String u)          { this.imageUrl = u; }
-//     public String getStatus()                  { return status; }
-//     public void setStatus(String s)            { this.status = s; }
-// }
 
 package com.example.appforsale.entity;
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "apps")

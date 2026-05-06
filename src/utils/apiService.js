@@ -1,7 +1,7 @@
 
 
 
-const BASE_URL = 'http://192.168.0.19:8084/api';
+const BASE_URL = 'http://192.168.1.14:8084/api';
 
 const headers = {
   'Content-Type': 'application/json',
